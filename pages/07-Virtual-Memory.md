@@ -32,7 +32,7 @@ coverBackgroundUrl: /07-Virtual-Memory/cover.jpg
 ---
 # Virtual Memory
 
-Taoyu Yang, EECS, PKU
+Menghong Yu, EECS, PKU
 
 <style>
   div{
@@ -321,7 +321,7 @@ Virtual Memory as a Memory Protection Tool
 
 除了标明是否缓存的有效位，页表条目中还可以包含数个 **权限位（protection bit）**{.text-sky-5}，用于标明一个页的权限。
 
-如果指令违反许可条件，CPU 会触发一个一般保护 **故障**，将控制传递给内核中的异常处理程序。
+访问未映射页面或违反页表权限时，CPU 会触发 **缺页异常**，由内核的异常处理程序接管。
 
 Linux Shell 一般将其报告为 **段错误（Segmentation Fault）**{.text-red-5}。
 
@@ -339,6 +339,63 @@ Linux Shell 一般将其报告为 **段错误（Segmentation Fault）**{.text-re
 
 
  -->
+
+---
+
+# 段错误实例：访问虚拟地址 0
+
+以 Linux 中未映射的虚拟地址 0 为例
+
+<div grid="~ cols-2 gap-10">
+<div>
+
+### 空指针写入：segv.c
+
+```c {2-3}
+int main(void) {
+    int *p = (int *)0;
+    *p = 1;
+    return 0;
+}
+```
+
+### 在 Shell 中运行
+
+```sh
+$ gcc -O0 segv.c -o segv
+$ ./segv
+Segmentation fault
+```
+
+</div>
+<div>
+
+### 从 CPU 异常到进程终止
+
+<div class="text-center text-[21px] leading-normal mt-4">
+<div>访问虚拟地址 <code>0</code>（未映射）</div>
+<div class="text-sky-5 my-1">↓</div>
+<div>CPU 触发<strong class="text-sky-5">缺页异常</strong></div>
+<div class="text-sky-5 my-1">↓</div>
+<div>内核判断这是非法访问<br>向进程发送 <code>SIGSEGV</code></div>
+<div class="text-sky-5 my-1">↓</div>
+<div>进程按默认动作终止<br>Shell 显示 <code class="text-red-5">Segmentation fault</code></div>
+</div>
+
+</div>
+</div>
+
+CPU 触发的是缺页异常；SIGSEGV 是内核发送给进程的信号。{.text-sm.text-sky-5}
+
+<!--
+本页按本课 Linux / x86-64 环境说明用户态访问未映射地址 0 的过程，进程使用 SIGSEGV 的默认处置。
+空指针解引用在 C 中属于未定义行为；代码以 -O0 展示常见工具链产生的实际访存，不把此流程作为任意 C 实现的语言保证。
+SIGSEGV 的默认动作是终止并尝试生成 core dump；是否生成文件、Shell 是否附加“core dumped”取决于环境配置，此处只显示主要提示。
+合法但未驻留的页面可以由内核调入后重试；本例不属于这种可修复的缺页。
+参考：https://github.com/torvalds/linux/blob/master/arch/x86/mm/fault.c
+参考：https://man7.org/linux/man-pages/man7/signal.7.html
+-->
+
 
 ---
 
@@ -738,7 +795,7 @@ Key Points of Intel Core i7 Address Translation
 1. 翻译地址：只使用 VPN
 2. 确立缓存：先使用 VPO（PPO）提取出 CI 和 CO，再使用 PPN 作为 Tag 去对比
 
-2 的前半段和 1 可以 **并行**，加快访存过程。
+2 的前半段和 1 可以 **并行**，加快访存过程(VIPT)。
 
 <!-- 
 
@@ -862,6 +919,39 @@ Page Fault Exception Handler
 Page Fault Exception Handler
 
 ![page_fault](/07-Virtual-Memory/page_fault.png){.mx-auto.h-90}
+
+---
+
+# Mmap
+
+`mmap` Function
+
+```c
+void *mmap(void *start, size_t length, int prot, int flags, int fd, off_t offset);
+```
+
+<div grid="~ cols-2 gap-8">
+<div text-sm>
+
+功能：使用文件描述符 `fd` 指定一个磁盘文件，该函数会将该磁盘文件中偏移 `offset` 处开始的 `length` 个字节的对象映射到虚拟内存中的 `start` 处（推荐，但不是必须）。
+
+- `prot`：指定映射区域的访问权限，对应区域结构中的 `vm_prot`
+  - `PROT_EXEC`：可执行
+  - `PROT_READ`：可读
+  - `PROT_WRITE`：可写
+  - `PROT_NONE`：不可访问
+- `flags`：指定映射区域的各种属性，对应区域结构中的 `vm_flags`
+
+返回：若成功时则为指向映射区域的指针，若出错则为 `MAP_FAILED(-1)`
+
+</div>
+
+<div>
+
+![mmap](/07-Virtual-Memory/mmap.png){.mx-auto}
+
+</div>
+</div>
 
 ---
 
@@ -1085,38 +1175,7 @@ How Loader Maps User Address Space Regions
 
 ![loader](/07-Virtual-Memory/loader.png){.mx-auto.h-100}
 
----
 
-# Mmap
-
-`mmap` Function
-
-```c
-void *mmap(void *start, size_t length, int prot, int flags, int fd, off_t offset);
-```
-
-<div grid="~ cols-2 gap-8">
-<div text-sm>
-
-功能：使用文件描述符 `fd` 指定一个磁盘文件，该函数会将该磁盘文件中偏移 `offset` 处开始的 `length` 个字节的对象映射到虚拟内存中的 `start` 处（推荐，但不是必须）。
-
-- `prot`：指定映射区域的访问权限，对应区域结构中的 `vm_prot`
-  - `PROT_EXEC`：可执行
-  - `PROT_READ`：可读
-  - `PROT_WRITE`：可写
-  - `PROT_NONE`：不可访问
-- `flags`：指定映射区域的各种属性，对应区域结构中的 `vm_flags`
-
-返回：若成功时则为指向映射区域的指针，若出错则为 `MAP_FAILED(-1)`
-
-</div>
-
-<div>
-
-![mmap](/07-Virtual-Memory/mmap.png){.mx-auto}
-
-</div>
-</div>
 
 ---
 
@@ -1141,7 +1200,7 @@ C 程序中需要额外的虚拟内存的时候，一般使用动态内存分配
 
 <div>
 
-![mmap](/07-Virtual-Memory/heap.png){.mx-auto}
+![mmap](/07-Virtual-Memory/heap.png){.mx-auto.h-105.object-contain.bg-white}
 
 </div>
 </div>
@@ -1242,7 +1301,7 @@ Implicit free lists
 
 <div>
 
-![mmap](/07-Virtual-Memory/implicit_block.png){.mx-auto}
+![mmap](/07-Virtual-Memory/implicit_block.png){.mx-auto.bg-white}
 
 </div>
 </div>
@@ -1299,11 +1358,379 @@ Segregated free list
 
 ---
 
-# Mark & Sweep 垃圾回收
+# 垃圾回收：自动回收不可达对象
 
-garbage collection
+Garbage collection
 
-自己读 p605-609
+<div grid="~ cols-2 gap-10" class="text-[20px] leading-relaxed">
+<div>
+
+### 什么是垃圾？
+
+- 从程序当前持有的引用出发，已经**无法访问到的堆对象**。
+- 对象即使还占着内存，只要不可达，它的空间就可以回收。
+- 垃圾回收器自动完成这项工作，减少程序员逐一释放对象的负担。
+
+可达的对象也可能不再被使用；通常的回收器按**可达性**判断，保留这些对象。
+
+</div>
+<div>
+
+### 回收器需要权衡什么？
+
+- **运行时间**：维护引用、扫描和移动对象都有开销。
+- **空间**：元数据、碎片和备用空间都会占内存。
+- **停顿**：回收期间可能需要暂停程序。
+- **局部性**：对象的排列会影响后续访问效率。
+
+</div>
+</div>
+
+<!--
+来源：lect14-misc-slideshow.pdf，PDF 第 126–144 页。
+原文件：D:/Studying Materials/homework/编原/lect14-misc-slideshow.pdf
+本节采用能够识别对象引用的运行时模型。安全要求是不能回收仍然可达的对象；原文中的类型信息要求在下一页具体说明。
+-->
+
+---
+
+# 根集与可达性
+
+把对象看成结点，把对象之间的引用看成有向边
+
+<div grid="~ cols-2 gap-10">
+<div class="text-[19px] leading-relaxed">
+
+- **根集（Roots）**：程序当前可以直接取得的引用，例如活动栈帧、寄存器和全局变量中的对象引用。
+- 根引用指向的对象可达；可达对象引用的对象也可达。
+- 从根集出发，沿引用遍历，就能找到全部可达对象。
+
+运行时需要知道哪些值是引用，才能正确扫描这些路径。
+
+分配对象、引用赋值、参数和返回值传递、函数返回，都可能改变引用图或根集。
+
+</div>
+<div>
+
+<img src="/07-Virtual-Memory/gc-reachability.svg" alt="根引用到达 A 和 B，C 与 D 构成没有根引用的循环" class="w-full bg-white mt-3" />
+
+<div class="text-[18px] leading-relaxed mt-4">
+
+**A、B 可达。** C、D 虽然互相引用，但从根集到不了它们，仍然是垃圾。
+
+</div>
+</div>
+</div>
+
+<!--
+来源：lect14-misc-slideshow.pdf，PDF 第 145–157、181 页。
+原文件：D:/Studying Materials/homework/编原/lect14-misc-slideshow.pdf
+图为按原文概念重绘的对象图。根指的是仍然活跃的引用，不把栈中的任意整数都当作精确引用。
+-->
+
+---
+clicks: 3
+---
+
+# 垃圾如何产生：执行 q = p
+
+沿用原文的 p、q 示例；每次点击执行下一条语句
+
+<GCReferenceDemo :step="$clicks" mode="assignment" @click.stop="$nav.next()" />
+
+<!--
+来源：lect14-misc-slideshow.pdf，PDF 第 132–135 页。
+原文件：D:/Studying Materials/homework/编原/lect14-misc-slideshow.pdf
+使用类 Java 伪代码，Node 的字段不影响本例。q=p 覆盖原引用，B 不可达但不必立刻释放；不可达与“已被回收”分开表示。
+-->
+
+---
+clicks: 5
+---
+
+# 引用计数：强引用归零时回收
+
+Reference counting：新增强引用就加一，移除强引用就减一
+
+<GCReferenceDemo :step="$clicks" mode="counting" @click.stop="$nav.next()" />
+
+<!--
+来源：lect14-misc-slideshow.pdf，PDF 第 164–180、189 页。
+原文件：D:/Studying Materials/homework/编原/lect14-misc-slideshow.pdf
+本例将新对象分配和赋给一个根引用作为一步，因此新对象的计数为 1。真实实现需保证赋值和自赋值的更新顺序安全。释放对象还要递减成员引用对应的计数，可能触发连锁释放；引用计数不保证单次释放永远没有长延迟。
+-->
+
+---
+
+# 循环垃圾与弱引用
+
+引用计数只知道有多少强引用，不知道这些引用能否从根集到达
+
+<div grid="~ cols-2 gap-10">
+<div>
+
+### 没有根引用，计数却都为 1
+
+<img src="/07-Virtual-Memory/gc-cycle.svg" alt="A、B、C 形成没有外部引用的循环，但每个对象的强引用计数都是 1" class="w-full h-65 object-contain bg-white" />
+
+<div class="text-[18px] leading-normal mt-3">普通引用计数无法回收这组对象，形成内存泄漏。</div>
+
+</div>
+<div class="text-[19px] leading-relaxed">
+
+### 用弱引用表达不负责延长生命的边
+
+```text
+parent ──强引用──> child
+parent <──弱引用── child
+```
+
+- 弱引用不增加强引用计数，可以打破设计中已知的强引用环。
+- 对象可能已经释放，使用弱引用前要检查能否取得有效对象。
+- 任意的循环垃圾，还可以交给基于跟踪的回收器处理。
+
+</div>
+</div>
+
+<!--
+来源：lect14-misc-slideshow.pdf，PDF 第 181–189 页。
+原文件：D:/Studying Materials/homework/编原/lect14-misc-slideshow.pdf
+循环图按原文重绘。弱引用需要由程序员或运行时明确使用，不能宣称所有循环都自动被弱引用解决。shared_ptr、Rc 等引用计数机制也面临强引用循环的问题。
+-->
+
+---
+
+# 标记—清扫：从根集出发找对象
+
+Mark-and-sweep
+
+<div grid="~ cols-2 gap-10">
+<div class="text-[20px] leading-relaxed">
+
+### 1. 标记（Mark）
+
+从根集出发遍历引用图，给所有可达对象打上标记。访问过的对象不再重复访问。
+
+### 2. 清扫（Sweep）
+
+扫描堆中的块，释放**未标记的已分配对象**。
+
+清除存活对象的标记，供下一次回收使用。
+
+从根集到不了的循环也不会被标记，因此可以回收。
+
+</div>
+<div>
+
+### 标记阶段（伪代码）
+
+```text
+mark(object):
+    if object == null or object.marked:
+        return
+    object.marked = true
+    for child in object.references:
+        mark(child)
+
+for root in roots:
+    mark(root)
+```
+
+<div class="text-[18px] leading-normal mt-4">最简单的实现会在回收期间暂停应用程序。</div>
+
+</div>
+</div>
+
+<!--
+来源：lect14-misc-slideshow.pdf，PDF 第 190–198 页。
+原文件：D:/Studying Materials/homework/编原/lect14-misc-slideshow.pdf
+原文介绍基本的全面停顿算法。本页只将其作为最简单实现，不把全面停顿说成所有追踪式 GC 的必然要求。伪代码中的 root 是根引用所指对象。
+-->
+
+---
+
+# 标记—清扫实例：局部引用离开根集
+
+沿用原文对象图：X 是全局引用，Y 是函数中的局部引用
+
+<div grid="~ cols-[0.9fr_1.1fr] gap-10">
+<div>
+
+<img src="/07-Virtual-Memory/gc-mark-sweep.png" alt="原文对象图中，函数返回后只有 X 属于根集，可达对象为 A、D、E、F、G、H、I" class="w-full h-84 object-contain bg-white" />
+
+</div>
+<div class="text-[20px] leading-relaxed">
+
+```text
+全局引用 X 指向 A
+局部引用 Y 指向 B
+函数返回：Y 从根集中移除
+```
+
+- 从剩余的根 **X** 出发进行标记。
+- **A、D、E、F、G、H、I 可达**，保留。
+- **B、C 不可达**，清扫时回收。
+
+图中保留了已退出的 Y 供对照；它现在不再是根引用。
+
+B、C 指向存活对象，也不会反过来让 B、C 可达。
+
+</div>
+</div>
+
+<!--
+来源：lect14-misc-slideshow.pdf，PDF 第 199–205 页。
+原文件：D:/Studying Materials/homework/编原/lect14-misc-slideshow.pdf
+左图从 PDF 第 205 页提取。保留原图的历史路径，并明确 Y 已退出根集，不能把画出的旧 Y 继续当作活跃的根。
+-->
+
+---
+
+# 标记—清扫的开销与改进
+
+回收对象的同时，也要考虑停顿和堆空间的组织
+
+<div grid="~ cols-2 gap-10" class="text-[20px] leading-relaxed">
+<div>
+
+### 减少清扫的扫描范围
+
+- 基本算法需要扫描整个堆，区分空闲块、存活对象和垃圾。
+- 可以额外维护**已分配对象列表**，清扫时只遍历这份列表。
+- 不可达对象就是“已分配对象”减去“可达对象”。
+- 代价是分配、释放时都要维护列表。
+
+</div>
+<div>
+
+### 仍然要解决的问题
+
+- **循环**：可以正确回收不可达循环。
+- **元数据**：需要标记位，以及遍历所需的工作空间。
+- **停顿**：基本版本暂停应用；增量或部分回收可改善。
+- **碎片**：存活对象不移动，空闲空间可能分散在堆中。
+
+</div>
+</div>
+
+<!--
+来源：lect14-misc-slideshow.pdf，PDF 第 206–211、221 页。
+原文件：D:/Studying Materials/homework/编原/lect14-misc-slideshow.pdf
+清扫优化沿用原文的已分配对象列表。不把元数据开销绝对说成只有一位；图遍历也可能需要工作栈。
+-->
+
+---
+
+# 标记并压缩：把存活对象移到一起
+
+Mark-and-compact
+
+<div class="text-[19px] leading-normal">
+
+1. **标记**存活对象。
+2. **计算新地址**，安排对象紧凑地放在堆的一端。
+3. **移动对象并更新引用**，另一端形成连续空闲空间。
+
+</div>
+
+<img src="/07-Virtual-Memory/gc-mark-compact.png" alt="原文示意图：将分散的存活对象移动到堆的一端，更新对象引用，并形成一块连续空闲区" class="w-full h-62 object-contain bg-white my-3" />
+
+必须更新指向移动对象的根引用和对象内部引用；对象地址不能继续使用旧值。{.text-sm.text-sky-5}
+
+<!--
+来源：lect14-misc-slideshow.pdf，PDF 第 212–220 页。
+原文件：D:/Studying Materials/homework/编原/lect14-misc-slideshow.pdf
+图从 PDF 第 220 页提取。新地址与指针更新是运行时对象的移动，不是前面链接章节的符号重定位。压缩解决外部碎片，但增加扫描、移动和引用修正的开销。
+-->
+
+---
+
+# 拷贝回收：只把存活对象搬到另一半
+
+Copying collector
+
+<div class="text-[19px] leading-normal">
+
+1. 平时在 **From 半空间**分配对象。
+2. 回收时从根集出发，把可达对象紧凑复制到 **To 半空间**，并修正引用。
+3. 回收原 From 空间，再交换 From / To 的角色，继续分配。
+
+</div>
+
+<img src="/07-Virtual-Memory/gc-copying.png" alt="原文拷贝回收图：From 中只有存活对象被复制到 To，其余空间整体回收" class="w-full h-60 object-contain bg-white my-3" />
+
+复制工作主要随存活对象及其引用数量增长；代价是需要保留备用半空间。{.text-sm.text-sky-5}
+
+<!--
+来源：lect14-misc-slideshow.pdf，PDF 第 222–233 页。
+原文件：D:/Studying Materials/homework/编原/lect14-misc-slideshow.pdf
+图取自 PDF 第 233 页的前两组状态，角色交换由步骤 3 说明。实现还需转发信息，避免同一对象复制多次并正确处理共享和循环引用。基本等大半空间方案同一时刻通常只用一半空间分配。
+-->
+
+---
+
+# 分代回收：更频繁地回收年轻对象
+
+Generational garbage collection
+
+<div grid="~ cols-[1.15fr_1fr] gap-8">
+<div class="text-[19px] leading-relaxed">
+
+- 经验观察：很多对象很快就不再使用，少部分对象存活很久。
+- 按年龄把堆分代，**年轻代经常回收，老年代较少回收**。
+- 年轻代可以采用拷贝回收；存活较久的对象晋升到较老的代。
+
+### 不能漏掉跨代引用
+
+只回收年轻代时，也要从**老年代指向年轻代的引用**进入扫描。通常用写屏障记录这些边，保存在记忆集中。
+
+</div>
+<div>
+
+<img src="/07-Virtual-Memory/gc-generations.png" alt="原文拷贝分代回收示意图：不同年龄区域可以分别包含 From 和 To 半空间" class="w-full h-80 object-contain bg-white" />
+
+<div class="text-[16px] leading-normal mt-3">原文的组合方案：各代可以各自使用半空间。</div>
+
+</div>
+</div>
+
+<!--
+来源：lect14-misc-slideshow.pdf，PDF 第 234–243 页。
+原文件：D:/Studying Materials/homework/编原/lect14-misc-slideshow.pdf
+图从 PDF 第 243 页提取。年龄可按经历的回收次数等规则定义，不限定为挂钟时间；代数和晋升策略依实现而定。跨代引用处理是对原文示意所需机制的补充，不能认为只扫描显式全局/栈根就足以回收年轻代。
+跨代引用补充来源：https://v8.dev/blog/orinoco-parallel-scavenger
+-->
+
+---
+
+# 几种回收方法如何取舍？
+
+判断垃圾的方法、是否移动对象，以及付出的时间和空间各不相同
+
+<div class="text-[17px] leading-normal">
+
+| 方法 | 怎样找到垃圾 | 是否移动存活对象 | 主要代价或限制 |
+| --- | --- | --- | --- |
+| 引用计数 | 强引用计数归零 | 通常不移动 | 每次引用更新维护计数；普通版本漏掉循环 |
+| 标记—清扫 | 从根集标记，再清扫未标记对象 | 不移动 | 基本版本有停顿；可能留下外部碎片 |
+| 标记并压缩 | 标记后安排紧凑布局 | 移动 | 计算地址、搬迁、修正引用 |
+| 拷贝回收 | 跟踪并复制存活对象 | 移动 | 需要备用空间 |
+| 分代回收 | 按代选择回收范围和频率 | 取决于各代策略 | 需要处理跨代引用和晋升 |
+
+</div>
+
+<div class="text-[20px] leading-relaxed mt-5">
+
+- 回收策略可以组合，例如引用计数配合循环检测，或分代配合拷贝回收。
+- 无论采用哪种方法，首先要保证：**仍然可达的对象不能被误回收**。
+
+</div>
+
+<!--
+来源：lect14-misc-slideshow.pdf，PDF 第 189、221、243 页。
+原文件：D:/Studying Materials/homework/编原/lect14-misc-slideshow.pdf
+本页综合原文几类方案的取舍。引用计数也可能连锁释放很多对象，不能承诺严格实时；分代是组织回收的策略，可与各类追踪算法结合。
+-->
 
 ---
 
@@ -1324,7 +1751,6 @@ Memory-Related Perils and Pitfalls
 - 内存泄漏：申请了但是不释放
 
 ---
-
 layout: cover
 class: text-center
 coverBackgroundUrl: /07-Virtual-Memory/cover.jpg
@@ -1332,8 +1758,6 @@ coverBackgroundUrl: /07-Virtual-Memory/cover.jpg
 
 # Thank you for your listening!
 
-
-Cat$^2$Fish❤
 
 <style>
   div{

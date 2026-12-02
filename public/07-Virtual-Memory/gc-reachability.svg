@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300">
+ <rect width="640" height="300" fill="white"/>
+ <defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8Z" fill="#334155"/></marker></defs>
+ <g font-family="Arial, sans-serif" font-size="21" text-anchor="middle" fill="#0f172a">
+  <text x="85" y="30">Roots</text>
+  <rect x="20" y="50" width="130" height="100" rx="4" fill="#dbeafe" stroke="#334155" stroke-width="2"/>
+  <text x="70" y="90">p</text><text x="70" y="132">q</text>
+  <rect x="240" y="55" width="95" height="60" fill="#dcfce7" stroke="#166534" stroke-width="2"/>
+  <rect x="445" y="55" width="95" height="60" fill="#dcfce7" stroke="#166534" stroke-width="2"/>
+  <text x="287" y="92">A</text><text x="492" y="92">B</text>
+  <rect x="210" y="176" width="360" height="110" rx="6" fill="#fff1f2" stroke="#dc2626" stroke-width="2" stroke-dasharray="7 5"/>
+  <rect x="240" y="204" width="95" height="54" fill="white" stroke="#dc2626" stroke-width="2"/>
+  <rect x="445" y="204" width="95" height="54" fill="white" stroke="#dc2626" stroke-width="2"/>
+  <text x="287" y="239">C</text><text x="492" y="239">D</text>
+  <text x="390" y="161" fill="#b91c1c" font-size="18">Unreachable cycle</text>
+ </g>
+ <g fill="none" stroke="#334155" stroke-width="2.5" marker-end="url(#arrow)">
+  <path d="M95 83 H239"/><path d="M95 126 Q180 168 241 108"/><path d="M336 85 H443"/>
+  <path d="M336 218 H443"/><path d="M444 247 H337"/>
+ </g>
+</svg>
