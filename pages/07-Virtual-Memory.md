@@ -1751,6 +1751,138 @@ Memory-Related Perils and Pitfalls
 - 内存泄漏：申请了但是不释放
 
 ---
+clicks: 4
+class: vm-summary-slide
+---
+
+# VM 总结 1/7：每个进程的地址空间
+
+<VMSummaryAnimation topic="meaning" :step="$clicks" @click.stop="$nav.next()" />
+
+<!--
+来源与核对：
+https://docs.kernel.org/mm/page_tables.html
+https://docs.kernel.org/admin-guide/mm/hugetlbpage.html
+这里 w 指有效虚拟地址位宽，并不等于承诺某种 64 位 CPU 实现完整的 64 位虚拟地址。两条进程路径表示切换前后的访问，不表示一个 MMU 同时采用两套当前页表。操作系统维护映射、处理缺页；正常地址翻译及检查由硬件执行。两进程也可以有意共享物理页，本图选取互不共享的页面说明隔离。
+-->
+
+---
+clicks: 4
+class: vm-summary-slide
+---
+
+# VM 总结 2/7：只翻译页号，保留偏移
+
+<VMSummaryAnimation topic="address" :step="$clicks" @click.stop="$nav.next()" />
+
+<!--
+来源与核对：
+https://docs.kernel.org/mm/page_tables.html
+https://docs.kernel.org/admin-guide/mm/hugetlbpage.html
+统一示例采用普通 4 KiB 页，p=12；一般形式为 VA=VPN:VPO、PA=PPN:PPO，VPO=PPO。w 是虚拟地址位宽，物理地址位宽可以不同。十六进制前导零可以省略。
+-->
+
+---
+clicks: 4
+class: vm-summary-slide
+---
+
+# VM 总结 3/7：页表记录映射关系
+
+<VMSummaryAnimation topic="table" :step="$clicks" @click.stop="$nav.next()" />
+
+<!--
+来源与核对：
+https://docs.kernel.org/mm/page_tables.html
+https://docs.kernel.org/admin-guide/mm/hugetlbpage.html
+本页用单级页表说明索引关系；后续再把 VPN 拆成多级索引。所有示例 PTE 均存在，且访问权限允许当前用户读操作。PTE 不存在或权限不符会触发 page fault，再由操作系统判定原因并处理。
+-->
+
+---
+clicks: 5
+class: vm-summary-slide
+---
+
+# VM 总结 4/7：用 TLB 加速翻译
+
+<VMSummaryAnimation topic="tlb" :step="$clicks" @click.stop="$nav.next()" />
+
+<!--
+来源与核对：
+https://docs.kernel.org/mm/page_tables.html
+https://docs.kernel.org/admin-guide/mm/hugetlbpage.html
+TLB 缓存带地址空间语境的翻译与权限；当前各步都属于进程 A。硬件还可缓存页表遍历的中间结果。TLB miss 可以由正常页表遍历解决，并不意味着要调页或触发缺页异常。
+-->
+
+---
+clicks: 4
+class: vm-summary-slide
+---
+
+# TLB 补充：TLBI 选组，TLBT 匹配标签
+
+<VMSummaryAnimation topic="tlb-bits" :step="$clicks" @click.stop="$nav.next()" />
+
+<!--
+沿用前一页进程 A 的 4 KiB 页、48 位有效虚拟地址例子。这里明确假设 64 项、4 路、16 组的组相联 TLB，而不把该参数当成所有 TLB 的固定配置。
+VA = 0x000012345ABC；VPN = 0x12345；TLBI = VPN & 0xF = 5；TLBT = VPN >> 4 = 0x1234。三段为 TLBT 32 位、TLBI 4 位、VPO 12 位。V 是 TLB 条目有效位，区别于页表中的页面存在位 P。示例条目属于当前地址空间，且匹配条目的权限允许本次读取；地址空间标识及权限细节沿用前页，不在本页重复展开。
+组相联 TLB 的索引、标签划分沿用本课前面的“翻译后备缓冲器 TLB”页及 CS:APP §9.6.2。
+-->
+
+---
+clicks: 5
+class: vm-summary-slide
+---
+
+# VM 总结 5/7：VIPT：翻译与选组并行
+
+<VMSummaryAnimation topic="vipt" :step="$clicks" @click.stop="$nav.next()" />
+
+<!--
+来源与核对：
+https://docs.kernel.org/mm/page_tables.html
+https://docs.kernel.org/admin-guide/mm/hugetlbpage.html
+VIPT = Virtually Indexed, Physically Tagged。所选 32 KiB、8 路、64 B 块的示例共有 64 组，s+b=6+6=12；每路容量为一页，所以所有索引位都在不变的页内偏移内。这是常见的无别名设计约束示例。假设所有展示的候选行有效，TLB 命中且权限允许，缓存 way 3 命中。先访问候选组不等于提前确认命中或把未经权限确认的数据交给程序。PPN 恰好等于标签是本例 s+b=p 的结果。
+VIPT 参考：https://support.arm.com/documentation/den0013/latest/Caches/Cache-architecture/Virtual-and-physical-tags-and-indexes
+-->
+
+---
+clicks: 5
+class: vm-summary-slide
+---
+
+# VM 总结 6/7：多级页表逐层查找
+
+<VMSummaryAnimation topic="levels" :step="$clicks" @click.stop="$nav.next()" />
+
+<!--
+来源与核对：
+https://docs.kernel.org/mm/page_tables.html
+https://docs.kernel.org/admin-guide/mm/hugetlbpage.html
+x86 四级页表与大页参考：Intel SDM Volume 3A，§4.5，Figures 4-8/4-9。
+https://cdrdv2-public.intel.com/843856/253668-sdm-vol-3a-dec-24.pdf
+这里 L4 是最高层 PML4，L3 是 PDPT，L2 是 PD，L1 是 PT。采用四级分页的 48 位有效地址例子，9+9+9+9+12；不泛化为所有 x86-64 配置。CR3 给出根表物理基址，非叶项给出下级表物理基址；最终叶子项映射数据物理页。动画表示逻辑上的表项查找，不代表每项都必须去 DRAM（表项及中间结果也可缓存）。各层均须通过存在位及权限检查，图中省略重复检查。
+-->
+
+---
+clicks: 5
+class: vm-summary-slide
+---
+
+# VM 总结 7/7：大页让翻译提前结束
+
+<VMSummaryAnimation topic="huge" :step="$clicks" @click.stop="$nav.next()" />
+
+<!--
+来源与核对：
+https://docs.kernel.org/mm/page_tables.html
+https://docs.kernel.org/admin-guide/mm/hugetlbpage.html
+x86 四级页表与大页参考：Intel SDM Volume 3A，§4.5，Figures 4-8/4-9。
+https://cdrdv2-public.intel.com/843856/253668-sdm-vol-3a-dec-24.pdf
+同一映射区域可以使用 4 KiB 普通页或 2 MiB 大页：虚拟区域基址为 0x12200000，物理区域基址为 0x02000000，均按 2 MiB 对齐。2 MiB 模式 L2 的 PDE.PS=1，VPN 的最低 9 位成为偏移；PPN 从普通页号 0x2145 变为大页号 0x10。0x02000000+0x145ABC=0x02145ABC。它直接映射连续物理区域，不是把页表本身当成数据页，也不是取消页表项。一个 2 MiB 映射相当于覆盖 512 个 4 KiB 页；TLB 的具体容量和不同页大小的条目组织依硬件而定。
+-->
+
+---
 layout: cover
 class: text-center
 coverBackgroundUrl: /07-Virtual-Memory/cover.jpg
