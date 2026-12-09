@@ -32,7 +32,7 @@ coverBackgroundUrl: /08-Network/cover.jpg
 ---
 # 网络编程
 
-Taoyu Yang, EECS, PKU
+Menghong Yu, EECS, PKU
 
 <style>
   div{
@@ -40,23 +40,6 @@ Taoyu Yang, EECS, PKU
   }
 </style>
 
----
-
-# 近期安排
-
-Misc
-
-- 注意 Malloc Lab 的截止时间是 12 月 18 日 23:59
-- 预计这周四发 Proxy Lab，~~但是没学过并发的话我也不知道你们能写啥~~
-- 关于下周一的 Lab 测验：
-  - 具体形式未知，可能为 50 道选择/判断题
-  - 不要问助教，助教也不知道，但有最新消息会第一时间告诉大家
-  - 考试范围为前 7 个 lab，即从 Data Lab 到 Malloc Lab
-- 剩余几次课的安排：
-  - 本节课讲网络编程
-  - 下节课/下下节课讲并发
-  - 建议大家提前阅读 CSAPP 的并发部分，并提前开展期末复习，期末时间为 12.29（考试周第一周周一）
-  - *最后一节小班课建议大家都出席，有小惊喜*
 
 ---
 
@@ -465,13 +448,6 @@ Internet
 
 ---
 
-# TCP vs UDP
-
-
-![tcp_vs_udp](/08-Network/tcp_vs_udp.png){.mx-auto}
-
----
-
 # IP 协议：尽力而为的分组转发
 
 IP protocol
@@ -746,44 +722,91 @@ Internet domain name
 
 
 ---
+clicks: 10
+class: network-journey-slide
+---
 
-# 端口号再理解：服务 vs 进程
+# 访问网页 1/3：DHCP 分配地址
 
-Ports in practice
+<NetworkJourneyLesson mode="dhcp" :step="$clicks">
 
-<div grid="~ cols-2 gap-8">
-<div text-sm>
+管理员先规划子网，并为 DHCP 服务配置可分配的 **IP 地址池**。家用路由器通常也运行 DHCP 服务。
 
-- **端口号是 16 位整数**，范围 0–65535
-- 服务器通常在一个固定端口上监听；同一服务器端口可以同时承载多个 TCP 连接
+1. **发现服务（Discover）**：设备刚接入子网，还没有可用 IP，先广播寻找 DHCP 服务器。
+2. **提供地址（Offer）**：服务器从地址池中选出一个地址，向设备提供租约及配置。
+3. **申请使用（Request）**：设备选择一个 Offer，发出请求，表示希望使用这个地址。
+4. **确认分配（ACK）**：服务器确认租约。设备配置好本机 IP、子网掩码、默认网关和 DNS 服务器。
 
-常见分类：
+<div class="journey-protocol">DHCP（应用） / UDP（传输） / IP（网络）<br>WiFi 或 Ethernet（链路） / 物理信号</div>
 
-- **知名端口（well-known ports）**：0–1023  
-  例如 22/ssh，80/http，443/https
-- **登记端口（registered ports）**：1024–49151
-- **临时端口（ephemeral ports）**：49152–65535  
-  客户端发起连接时由内核自动分配，用完就释放
+<div class="journey-result">现在设备有了自己的 IP，知道如何访问本地网络和网关。</div>
 
-</div>
+</NetworkJourneyLesson>
 
-<div text-sm>
+<!--
+正文讲解完整的地址租用流程，右侧演示一份 DHCP 请求的封装与解封装。D 表示完整的 DHCP 应用报文，并不表示纯用户正文。DHCP 使用 UDP，传输层、网络层和链路层依次加入相应包头。物理层编码和传送比特，不在这幅抽象图中添加新的“物理层包头”。
+实际 DHCP IPv4 初始配置包含 Discover、Offer、Request、ACK；由管理员规划地址池，DHCP 服务管理租约，家用路由器可集成 DHCP 服务。这里不再逐条展开地址、端口和租约字段，响应交换发送、接收角色后走同样的层次。
+所有包块只示结构与载荷关系，链路层帧尾等细节省略。DHCP 服务器按同一子网举例，接入点和交换机在中间链路中合并表示。
+参考：RFC 2131：https://datatracker.ietf.org/doc/html/rfc2131 。
+-->
 
-一个 TCP 连接由 **套接字对** 唯一确定：
+---
+clicks: 10
+class: network-journey-slide
+---
 
-$$
-(\text{客户端 IP} : \text{客户端端口},\; \text{服务器 IP} : \text{服务器端口})
-$$
+# 访问网页 2/3：DNS 查找服务器 IP
 
-因此：
+<NetworkJourneyLesson mode="dns" :step="$clicks">
 
-- 多个客户端可以同时连到同一台服务器的同一端口（例如 80）
-- 它们通过 **不同的客户端 IP + 客户端端口** 来区分
+浏览器想访问 <code>http://lwlaymh.github.io</code>，先查询域名 <code>lwlaymh.github.io</code> 对应的 **服务器 IP**。
 
-这和后面要讲的“监听描述符 vs 已连接描述符”是一致的。
+1. **设备发起查询**：把 DNS 请求交给配置好的递归解析器。本例经过本地链路和网关，到达远端解析器。
+2. **问根服务器**：若没有缓存，递归解析器先问根 DNS，得到 <code>.io</code> 顶级域服务器的线索。
+3. **继续逐级查询**：问 <code>.io</code>，找到 <code>github.io</code> 所在区域的权威 DNS，再向权威服务器查询目标 IP。
+4. **把结果交还设备**：递归解析器缓存查询结果，并向设备返回 IP。后续连接就可以使用这个地址。
 
-</div>
-</div>
+<div class="journey-protocol">DNS（应用） / UDP（传输，本例） / IP（网络）<br>WiFi 或 Ethernet（链路） / 物理信号</div>
+
+<div class="journey-result">现在设备知道服务器的 IP，可以开始建立连接。</div>
+
+</NetworkJourneyLesson>
+
+<!--
+本页简化为设备向递归 DNS 解析器发送一次查询的封装与解封装，D 是完整的 DNS 应用报文。采用常见的 UDP 查询作例子，DNS 也可以使用 TCP 等传输。
+递归解析器在缓存未命中时，可继续向根 DNS、.io 顶级域 DNS、github.io 区域的权威服务器发起迭代查询，取得 lwlaymh.github.io 的 A 记录。正文展示逐级查询过程，右侧仅演示设备到递归解析器的一份查询报文。答案返回时，服务器成为发送方，设备成为接收方。
+图示聚焦端点的层次处理。中间网络可含路由器，跨路由时链路层会逐跳拆除并重建帧头；左右两侧同名的“帧头”只代表同类字段，不表示它们的实际比特始终相同。链路层帧尾、路由查找、ARP、缓存等细节省略。
+参考：RFC 1034：https://datatracker.ietf.org/doc/html/rfc1034 ；RFC 1035：https://datatracker.ietf.org/doc/html/rfc1035 ；RFC 7766：https://datatracker.ietf.org/doc/html/rfc7766 。
+-->
+
+---
+clicks: 10
+class: network-journey-slide
+---
+
+# 访问网页 3/3：TCP 建连与 HTTP
+
+<NetworkJourneyLesson mode="http" :step="$clicks">
+
+设备已经有本机 IP，也通过 DNS 得到了服务器 IP。下面以 **HTTP/1.1** 访问网页为例。
+
+1. **先建立 TCP 连接**：设备向服务器发送 SYN，服务器回复 SYN+ACK，设备再回复 ACK，完成三次握手。
+2. **再发送 HTTP 请求**：浏览器发送 GET 等请求，指明要访问的资源和主机名，交给 TCP 传输。
+3. **经网络送到服务器**：请求经 IP 和链路层封装，通过网关与路由器到达服务器，再逐层解封装。
+4. **返回 HTTP 响应**：Web 服务处理请求，返回状态码、响应头和网页内容。浏览器接收后解析并显示。
+
+<div class="journey-protocol">HTTP（应用） / TCP（传输） / IP（网络）<br>WiFi 或 Ethernet（链路） / 物理信号</div>
+
+<div class="journey-result">HTTP 规定请求与响应，TCP 负责可靠传输。</div>
+
+</NetworkJourneyLesson>
+
+<!--
+正文先讲 TCP 三次握手，再讲 HTTP 请求与响应。右侧演示从握手完成后开始，展示一份 HTTP 请求如何交给 TCP、再通过 IP 与链路传输，最后交给 Web 应用。D 是完整的 HTTP 请求报文，可能包括起始行、HTTP 头和可选消息体；不把 D 误当成必须存在的 GET 请求正文。
+没有把 HTTP 放进普通 TCP SYN 中。TCP 分段、重组、重传、逐跳链路处理，以及链路帧尾在这里省略。物理层传输的是帧编码后的信号，不是又套了一个抽象的物理层包头。接收侧每层只处理和移除属于本层的头，剩余部分继续向上。
+HTTP 响应交换两端角色后采用相同的封装和解封装流程。HTTPS 还需在 TCP 之后使用 TLS，本页只示 HTTP 请求在协议栈中的基本流程。
+参考：RFC 9293：https://datatracker.ietf.org/doc/html/rfc9293 ；RFC 9112：https://datatracker.ietf.org/doc/html/rfc9112 。
+-->
 
 ---
 
@@ -827,6 +850,603 @@ Network security
 
 研讨题 Q6：回想一下最近新闻里的某一次网络攻击事件，你能从上面的分类中，给它“归类”吗？如果你是网站运维，你会采取哪些防御措施？
 
+</div>
+
+---
+class: crypto-lesson-slide
+---
+
+# 现代密码学与网络安全
+
+<!-- modern-crypto-section:start -->
+
+<CryptoLesson>
+
+Alice 想向 Bob 发送一条转账请求，Eve 控制两人之间的网络。
+
+<div class="crypto-spaced">
+
+| 我们希望保证什么 | 面对什么威胁 |
+| --- | --- |
+| **机密性**：内容不被旁人读懂 | 窃听 |
+| **完整性**：内容没有被偷偷改动 | 截短、替换、拼接 |
+| **身份认证**：知道在和谁通信 | 冒充、中间人 |
+| **新鲜性**：确认这是本次交互 | 旧报文重放 |
+
+</div>
+
+<div class="crypto-takeaway">沿着 RSA、MAC、签名、nonce 和 DH，逐步组成一条安全通道。</div>
+
+</CryptoLesson>
+
+<!--
+本节沿用 Alice 发送请求、Bob 接收请求、Eve 控制中间网络的角色。RSA 算术例子由接收方 Bob 生成加密密钥，签名例子由发送方 Alice 使用自己另一套签名密钥。身份与密钥角色不混用。
+参考：https://bblanche.gitlabpages.inria.fr/proverif/ 与 https://datatracker.ietf.org/doc/html/rfc8446，§1、§2、§4、§5。
+-->
+
+---
+class: crypto-lesson-slide
+---
+
+# 攻击者模型：把网络交给 Eve
+
+<CryptoDiagram mode="adversary" />
+
+<!--
+Dolev–Yao 是安全协议形式化分析中常见的符号模型，不代表现代密码学只有一种攻击者模型。密码操作理想化，攻击者可以用已知材料构造消息、分解公开结构，持有正确密钥时也能解密。这里设诚实端点及其秘密密钥未被攻陷。攻击者控制网络时，密码学本身无法保证报文最终送达。重放和消息拼接在理想密码假设下仍可能发生。
+参考：https://bblanche.gitlabpages.inria.fr/proverif/，官网 Example 中公有信道、符号加密、签名和中间人攻击的模型。原始文献：Dolev & Yao, On the Security of Public Key Protocols (1983), DOI 10.1109/TIT.1983.1056650。
+-->
+
+---
+class: crypto-lesson-slide
+---
+
+# RSA：怎样生成一对密钥？
+
+<CryptoLesson>
+
+<div class="crypto-cols">
+<div>
+
+### Bob 生成密钥
+
+1. 选择两个不同的大质数 $p,q$。
+2. 计算 $n=pq$，$\varphi(n)=(p-1)(q-1)$。
+3. 选 $1<e<\varphi(n)$，且与 $\varphi(n)$ 互质。
+4. 求逆元 $d$，满足 $ed\equiv1\pmod{\varphi(n)}$。
+
+公开 $(n,e)$，保密 $d$ 以及 $p,q$。
+
+</div>
+<div>
+
+### 加密与解密的数学骨架
+
+把消息编码为 $0\le m<n$ 的整数。
+
+<div class="crypto-formula">
+
+$$c=m^e\bmod n$$
+
+$$c^d\bmod n=m^{ed}\bmod n=m$$
+
+</div>
+
+知道 $p,q$，就能算出 $\varphi(n)$ 和 $d$。大整数分解的困难性，为 RSA 提供了重要的安全基础。
+
+</div>
+</div>
+
+</CryptoLesson>
+
+<!--
+参考：https://datatracker.ietf.org/doc/html/rfc8017，§3.1–3.2、§5.1。标准可用 λ(n)=lcm(p−1,q−1) 定义 d；用 φ(n) 求逆是教学中常用且正确的充分条件。RSA 正确性对所有 0≤m<n 成立，可用中国剩余定理证明，不要求额外把消息限制为与 n 互质。分解 n 足以恢复私钥，不声称一般 RSA 求逆问题已被证明等价于分解。公式展示原语，实际安全编码见下一页后的工程说明。
+-->
+
+---
+class: crypto-lesson-slide
+---
+
+# RSA：从公钥加密到私钥解密
+
+<CryptoDiagram mode="rsa" />
+
+<!--
+玩具参数：p=61、q=53、n=3233、φ(n)=3120、e=17、d=2753；17×2753=46801=15×3120+1。65^17 mod 3233=2790；2790^2753 mod 3233=65。这些小数值只用于演示。Bob 是接收者，所以使用 Bob 的加密公钥；后续 Alice 的签名密钥是另一套密钥。这里暂时假设 Bob 公钥归属可信，证书页再展开。
+参考：https://datatracker.ietf.org/doc/html/rfc8017，§5.1。
+-->
+
+---
+class: crypto-lesson-slide
+---
+
+# 把 RSA 公式变成安全的加密方案
+
+<CryptoLesson>
+
+<div class="crypto-cols">
+<div>
+
+### 先加入安全编码
+
+直接计算 $m^e\bmod n$ 的“裸 RSA”是确定性的，还保留可被利用的代数结构。
+
+实际 RSA 加密使用 **RSA-OAEP** 等方案，引入规范的随机化编码。
+
+同一条消息多次加密，可以得到不同的密文。
+
+</div>
+<div>
+
+### 混合加密的一种结构
+
+1. Alice 随机生成会话密钥 $k$。
+2. 用 Bob 的公钥和 RSA-OAEP 保护 $k$。
+3. 用对称的 **AEAD** 算法保护大量消息。
+
+AEAD 同时提供内容的加密与完整性保护，适合传输实际数据。
+
+</div>
+</div>
+
+<div class="crypto-takeaway">任何人都能用 Bob 的公钥发密文。要确认发送者是 Alice，还需要鉴别机制。</div>
+
+</CryptoLesson>
+
+<!--
+参考：https://datatracker.ietf.org/doc/html/rfc8017，§7.1，RSAES-OAEP。AEAD 接口参考 RFC 5116 §2：https://datatracker.ietf.org/doc/html/rfc5116 。此页是混合加密的一种结构，不把裸 RSA 描述成安全的加密方案，也不把 RSA-OAEP 说成现代 TLS 1.3 的密钥交换流程。AEAD 的 nonce、关联数据和密钥使用必须按标准处理；这与后面用新鲜挑战抵抗重放的协议层 nonce 有不同角色。
+-->
+
+---
+class: crypto-lesson-slide
+---
+
+# 量子计算为什么威胁 RSA？
+
+<CryptoLesson>
+
+<div class="crypto-cols">
+<div>
+
+### Shor 算法
+
+在足够大的可容错量子计算机上，Shor 算法能在输入位数的多项式时间内完成：
+
+- 大整数的质因数分解。
+- 相应群中的离散对数计算。
+
+一旦分解 $n=pq$，攻击者就能恢复 RSA 私钥。经典 DH 也面临量子威胁。
+
+</div>
+<div>
+
+### 后量子密码
+
+后量子密码改用其他数学问题，目标是在已知量子攻击下仍保持安全。
+
+- **ML-KEM**：用于建立共享密钥。
+- **ML-DSA、SLH-DSA**：用于数字签名。
+
+这些算法可以运行在普通的经典计算机上，不要求使用量子通信网络。
+
+</div>
+</div>
+
+<div class="crypto-takeaway">RSA 不具备后量子安全性。换成经典 DH，也不能解决 Shor 算法带来的问题。</div>
+
+</CryptoLesson>
+
+<!--
+参考：Peter Shor, Polynomial-Time Algorithms for Prime Factorization and Discrete Logarithms on a Quantum Computer，https://arxiv.org/abs/quant-ph/9508027 。多项式的输入规模是 n 的位数，即 log n，而不是整数 n 本身。需要足够大且能纠错的量子计算机，不把这一结论写成现有任意量子设备都能破解部署中的 RSA。
+NIST 标准：https://csrc.nist.gov/pubs/fips/203/final ；https://csrc.nist.gov/pubs/fips/204/final ；https://csrc.nist.gov/pubs/fips/205/final 。KEM 是密钥封装机制，不把它误称为通用数字签名或直接消息加密接口。
+-->
+
+---
+class: crypto-lesson-slide
+---
+
+# MAC：给完整报文附上鉴别标签
+
+<CryptoLesson>
+
+先假设 Alice、Bob 已经安全共享秘密鉴别密钥 $s$。
+
+<div class="crypto-cols crypto-spaced">
+<div>
+
+### 发送方
+
+对约定格式的完整报文 $m$ 计算：
+
+<div class="crypto-formula">
+
+$$t=\operatorname{HMAC}_s(m)$$
+
+</div>
+
+发送 $(m,t)$，密钥 $s$ 不进入网络。
+
+</div>
+<div>
+
+### 接收方
+
+用同一个密钥重新计算 $t'$：
+
+<div class="crypto-formula">
+
+$$t'=\operatorname{HMAC}_s(m)$$
+
+</div>
+
+比较 $t'$ 与收到的 $t$，不匹配就拒绝。
+
+</div>
+</div>
+
+<div class="crypto-takeaway">普通 H(m) 人人都能重算。MAC 需要秘密密钥，HMAC 是标准的构造。</div>
+
+<p class="crypto-small">直觉上可以说“带密钥的哈希”，工程中使用 HMAC，而非随意计算 H(m ‖ s)。‖ 表示拼接。</p>
+
+</CryptoLesson>
+
+<!--
+参考：https://datatracker.ietf.org/doc/html/rfc2104 ，§2、§6。HMAC 的结构为 H((s' XOR opad) || H((s' XOR ipad) || m))，s' 是规范化的密钥。原提纲 h(m+s) 中的 + 若表达拼接，应写 ||，且不能把任意秘密后缀哈希当成通用安全 MAC；这里不错误地宣称秘密后缀 H(m||s) 直接遭受通常的秘密前缀长度扩展攻击。
+MAC 本身不隐藏 m。公开标签不损害基本设计，但完整性保护要覆盖所有有语义的字段、长度和结构，且验证成功后才能执行。HMAC 提供共享密钥持有者之间的消息鉴别，不能让第三方区分是哪个共享者生成了标签。
+-->
+
+---
+class: crypto-lesson-slide
+---
+
+# MAC：截短报文后还能通过吗？
+
+<CryptoDiagram mode="mac" />
+
+<!--
+参考：https://datatracker.ietf.org/doc/html/rfc2104，§2、§6。统一消息 m=to=Bob&amount=100&memo=loan，示意截短为 m'=to=Bob&amount=100。静态图展示附上完整报文 MAC 后的检测能力，标签对 m 与 m' 不同是此例选定密钥下的结果；安全要求是攻击者难以伪造改动后仍通过的标签，不承诺 MAC 数学上对所有不同消息绝无碰撞。
+Eve 无须理解密文，也能拦截、删除或改写字节，但截短密文是否仍能被某种加密格式或应用接受取决于具体协议。本页 MAC-only 图故意显示明文，未声称它具有保密性。与加密组合应采用安全协议，现实常用 AEAD。
+-->
+
+---
+class: crypto-lesson-slide
+---
+
+# 数字签名：私钥签名，公钥验签
+
+<CryptoLesson>
+
+<div class="crypto-cols">
+<div>
+
+### 两个不同的接口
+
+Alice 保管签名私钥 $sk_A$，验证者持有可信公钥 $pk_A$。
+
+<div class="crypto-formula">
+
+$$\sigma=\operatorname{Sign}_{sk_A}(m)$$
+
+$$\operatorname{Verify}_{pk_A}(m,\sigma)$$
+
+</div>
+
+验签通常返回成功或失败。消息 $m$ 可以随签名一起公开发送。
+
+</div>
+<div>
+
+### RSA 签名的数学直觉
+
+先对消息摘要进行签名编码，得到 $u$：
+
+<div class="crypto-formula">
+
+$$u=\operatorname{Encode}(H(m))$$
+
+$$\sigma=u^{d_A}\bmod n_A$$
+
+</div>
+
+验签检查 $\sigma^{e_A}\bmod n_A$ 是否符合消息 $m$ 的签名编码。实际可用 **RSA-PSS**。
+
+</div>
+</div>
+
+</CryptoLesson>
+
+<!--
+参考：https://datatracker.ietf.org/doc/html/rfc8017 ，§5.2、§8.1、§9.1。Encode 表示规定的摘要与随机化编码，特别是 PSS 中包含盐等信息，验签按 PSS 规则检查，并非简单比较某个固定散列整数。本页为高层直觉，签名不能一般性地定义成“用私钥加密消息”，更不能把公钥验签的目的当成解出保密的原文。签名验证结合可信密钥绑定提供来源与完整性保证；单个可复制的签名不证明签名者此刻在线。Alice 的签名密钥与前面 Bob 的 RSA 加密密钥不同。
+-->
+
+---
+class: crypto-lesson-slide
+---
+
+# 数字签名：谁能为这条消息背书？
+
+<CryptoDiagram mode="signature" />
+
+<!--
+参考：https://datatracker.ietf.org/doc/html/rfc8017 §8.1；https://datatracker.ietf.org/doc/html/rfc8446 §4.4.3。消息与 MAC 例子相同，Alice 签名，Bob 使用已经可信绑定到 Alice 的公钥验签。图中对照原消息与金额改为 900 的消息：原消息验签成功，改后消息沿用原签名时验签失败。可复制的旧签名仍可能被重放，后面的 nonce 页解决本次交互的新鲜性。私钥泄露、端点被攻陷等不在本例模型内。
+-->
+
+---
+class: crypto-lesson-slide
+---
+
+# 这个公钥，真的属于 Alice 吗？
+
+<CryptoLesson>
+
+只验证签名还不够，Bob 必须先知道“该用谁的公钥”。
+
+<div class="crypto-cols crypto-spaced">
+<div>
+
+### 公钥替换攻击
+
+Eve 发来自己的公钥 $pk_E$，却声称：
+
+> “这是 Alice 的公钥。”
+
+Eve 能用自己的私钥签名。若 Bob 直接相信 $pk_E$，验签成功也会认错人。
+
+</div>
+<div>
+
+### 用证书建立绑定
+
+证书包含身份、公钥等信息，由证书颁发者 CA 签署。
+
+Bob 检查：
+
+- 证书链能否追溯到预先信任的根。
+- 身份是否符合预期，证书是否有效。
+- 之后再用证书中的公钥验签。
+
+</div>
+</div>
+
+<div class="crypto-takeaway">证书提供身份与公钥的可信绑定，协议中的签名再证明对方持有相应私钥。</div>
+
+</CryptoLesson>
+
+<!--
+参考：https://datatracker.ietf.org/doc/html/rfc5280 §4、§6；https://datatracker.ietf.org/doc/html/rfc8446 §4.4.2、§4.4.3。信任根来自预先配置的信任来源，不能由同一不可信网络上的陌生消息自行宣称。Web TLS 还要匹配目标域名，身份核验规则可参考 RFC 9525：https://datatracker.ietf.org/doc/html/rfc9525 。仅复制一份证书不代表持有对应私钥。证书不是建立可信绑定的唯一方法，也可通过预先核验公钥、固定公钥等机制完成。
+-->
+
+---
+class: crypto-lesson-slide
+---
+
+# 重放攻击：真的报文也可能被滥用
+
+<CryptoDiagram mode="replay" />
+
+<!--
+参考：https://datatracker.ietf.org/doc/html/rfc8446 §8、Appendix E.5。本页先用无状态的“收到有效 MAC 就执行”的简化应用说明问题。并不声称实际银行或所有网络协议必然重复转账。数字签名同样能被完整复制，不能单独阻止重放。MAC 的新消息不可伪造性，不等于旧消息不能再次被接受。
+-->
+
+---
+class: crypto-lesson-slide
+---
+
+# 用 nonce 把应答绑定到本次交互
+
+<CryptoDiagram mode="nonce" />
+
+<!--
+本页是挑战—应答的概念协议，不对应 TLS 某一条精确消息。nonce 为 number used once，此处 N 是 Bob 的新鲜、不可预测随机挑战，图中 8F31… 为长随机值的简写，不是仅 16 位。N 可以公开，必须连同角色、会话上下文和消息一起认证。sid 代表会话及协议语境；编码要无歧义，实际协议还应绑定对端身份与用途。
+Bob 只接受自己当前发出的、尚未消耗的 N，检查成功后将消耗 nonce 与执行业务作为一致的状态更新，防止并发重复处理。对失败或过期挑战有明确处理，跨服务实例需共享适当状态。用于 AEAD 的 nonce 与本页挑战在用途上不同。
+参考：https://datatracker.ietf.org/doc/html/rfc8446 §4.1.2–4.1.3、§8；RFC 4086：https://datatracker.ietf.org/doc/html/rfc4086 。
+-->
+
+---
+class: crypto-lesson-slide
+---
+
+# Diffie–Hellman：怎样协商同一个秘密？
+
+<CryptoLesson>
+
+<div class="crypto-cols">
+<div>
+
+### 公开参数，保留秘密指数
+
+公开合适的质数 $p$ 和群生成元 $g$。
+
+- Alice 私下选择 $a$，发送 $A=g^a\bmod p$。
+- Bob 私下选择 $b$，发送 $B=g^b\bmod p$。
+- 网络上能看到 $p,g,A,B$，看不到 $a,b$。
+
+DH 是**密钥协商**。它的输出用于建立后续通信的密钥。
+
+</div>
+<div>
+
+### 相同秘密来自指数乘法
+
+<div class="crypto-formula">
+
+$$z_A=B^a\bmod p$$
+
+$$z_B=A^b\bmod p$$
+
+$$z_A=z_B=g^{ab}\bmod p$$
+
+</div>
+
+再计算 $k=\operatorname{KDF}(z,\text{会话上下文})$，用 $k$ 进行对称加密。
+
+</div>
+</div>
+
+</CryptoLesson>
+
+<!--
+参考：https://datatracker.ietf.org/doc/html/rfc2631 §2.1.1–2.1.2；HKDF 参考 RFC 5869：https://datatracker.ietf.org/doc/html/rfc5869 。实际有限域 DH 应使用规范群参数和经过验证的公值，g 通常取所选安全子群的生成元。现代网络协议常采用椭圆曲线变体 ECDHE，核心的密钥协商思路相同。DH 安全性需要相应的离散对数／计算 Diffie–Hellman 假设及合理参数，不能仅凭幂运算形式作出安全结论。没有身份认证时仍面临主动中间人攻击。
+-->
+
+---
+class: crypto-lesson-slide
+---
+
+# DH：两边怎样都算出同一个数？
+
+<CryptoDiagram mode="dh" />
+
+<!--
+玩具算术：p=23，g=5；Alice a=6，A=8；Bob b=15，B=19；19^6 mod 23=8^15 mod 23=2。小参数仅用于看清计算，不能用于安全实现。未将 z=2 直接当成部署中的加密密钥，用 KDF 表示正确的派生接口。
+参考：https://datatracker.ietf.org/doc/html/rfc2631 §2.1.1–2.1.2。
+-->
+
+---
+class: crypto-lesson-slide
+---
+
+# 未认证的 DH 会遭遇中间人攻击
+
+<CryptoDiagram mode="mitm" />
+
+<!--
+沿用同一组玩具参数。Eve 选 x=13，T=5^13 mod 23=21，以 T 替换 A、B。Alice-Eve 共享 21^6=8^13=18 mod 23；Eve-Bob 共享 21^15=19^13=7 mod 23。两个密钥分别派生，Eve 可以在两边解密、再加密转发。攻击无需知道原始 a、b，也无需求解离散对数。
+参考：Diffie & Hellman, New Directions in Cryptography (1976), DOI 10.1109/TIT.1976.1055638；https://bblanche.gitlabpages.inria.fr/proverif/ 中的中间人模型。认证 DH 的现实组合见 https://datatracker.ietf.org/doc/html/rfc8446 §2、§4.4.3。
+-->
+
+---
+class: crypto-lesson-slide
+---
+
+# 把 DH 公值和身份绑定起来
+
+<CryptoLesson>
+
+<div class="crypto-cols">
+<div>
+
+### 把整段握手记录纳入签名
+
+握手记录 $T$ 包括双方身份、随机数、群参数和 DH 公值 $A,B$。
+
+例如 Bob 用自己的长期签名私钥计算：
+
+<div class="crypto-formula">
+
+$$\sigma_B=\operatorname{Sign}_{sk_B}(T)$$
+
+</div>
+
+Alice 先确认 Bob 公钥的归属，再检查签名。
+
+</div>
+<div>
+
+### Eve 还能替换公值吗？
+
+Eve 若把 $B$ 改成 $T_E$，握手记录就改变了。
+
+她没有 Bob 的签名私钥，难以为改后的记录生成有效签名，Alice 就会拒绝。
+
+若还需要 Bob 确认 Alice 的身份，可以进一步采用客户端签名或其它认证方式。
+
+</div>
+</div>
+
+<div class="crypto-takeaway">DH 建立共享秘密，签名和可信公钥负责把这次密钥协商联系到对方身份。</div>
+
+</CryptoLesson>
+
+<!--
+参考：https://datatracker.ietf.org/doc/html/rfc8446 §4.4.3、§4.4.4。T 是握手记录示意，不是前一页 Eve 的公值 T；正文把 Eve 公值写为 T_E 避免混淆。具体 TLS CertificateVerify 签署的是包含协议上下文的握手记录摘要，而不是把所有字段原样直接送入裸 RSA。TLS 的完整认证还依赖证书验证和 Finished 对握手及密钥的确认。使用新生成的临时 DH 指数并妥善删除，可以提供相应的前向安全性质；此处不展开。
+-->
+
+---
+class: crypto-lesson-slide
+---
+
+# TLS：把这些机制组合成安全通道
+
+<CryptoDiagram mode="tls" />
+
+<!--
+参考：https://datatracker.ietf.org/doc/html/rfc8446 ，Figure 1、§4.1、§4.4、§5.2–5.3、§7、§8。本图选择带证书认证、临时 (EC)DHE 的 TLS 1.3 完整握手，不画恢复、PSK、HelloRetryRequest、可选客户端认证和 0-RTT。花括号表示使用握手密钥保护的消息，省略 EncryptedExtensions 等细节。ServerHello 后双方可导出握手密钥，应用密钥依赖进一步的握手记录。握手保密不能代替验证服务器身份。
+AEAD 的每条记录 nonce 由静态 IV 与本方向记录序号构造。序号不一定显式放入报文中，图只表示其受到密码学绑定。正常连接内重放旧密文不会在后续序号下通过验证。0-RTT 有额外重放风险，业务级请求重试仍需幂等机制，不把 TLS 说成能自动消除所有应用层重复操作。服务器默认不凭客户端 Finished 就获得客户端现实身份。
+-->
+
+---
+class: crypto-lesson-slide
+---
+
+# 这些机制分别解决什么问题？
+
+<CryptoLesson>
+
+<div class="crypto-compact-table">
+
+| 机制 | 主要作用 | 需要配合什么 |
+| --- | --- | --- |
+| RSA-OAEP | 向持私钥的接收方保密 | 可信公钥、消息鉴别 |
+| MAC / HMAC | 共享密钥双方的消息鉴别 | 安全共享密钥、检查新鲜性 |
+| 数字签名 | 私钥授权消息，公钥验证 | 公钥归属可信、会话上下文 |
+| nonce / 序号 | 区分本次消息和旧消息 | 鉴别保护、检查接收状态 |
+| DH / ECDHE | 建立共享秘密 | 认证公值、密钥派生 |
+| AEAD | 同时加密和鉴别数据 | 正确使用密钥、nonce 和上下文 |
+
+</div>
+
+<div class="crypto-takeaway">安全协议要验证每一步依赖的信息，才能把这些工具组合成安全通道。</div>
+
+<p class="crypto-small">密码学不能保证网络一定可用，业务请求的重试还需要防止重复执行。</p>
+
+</CryptoLesson>
+
+<!--
+本页综合前文。RSA 加密、MAC、签名、DH、nonce 与 AEAD 的作用不互相替代。参考：https://datatracker.ietf.org/doc/html/rfc8017 ；https://datatracker.ietf.org/doc/html/rfc2104 ；https://datatracker.ietf.org/doc/html/rfc2631 ；https://datatracker.ietf.org/doc/html/rfc8446 。对签名的来源保证以可信公钥及私钥未泄露为前提。nonce 要依协议要求唯一或不可预测，并与认证上下文绑定。可用性和业务去重不是密码原语单独保证的性质。
+-->
+
+<!-- modern-crypto-section:end -->
+
+---
+
+
+# 端口号再理解：服务 vs 进程
+
+Ports in practice
+
+<div grid="~ cols-2 gap-8">
+<div text-sm>
+
+- **端口号是 16 位整数**，范围 0–65535
+- 服务器通常在一个固定端口上监听；同一服务器端口可以同时承载多个 TCP 连接
+
+常见分类：
+
+- **知名端口（well-known ports）**：0–1023  
+  例如 22/ssh，80/http，443/https
+- **登记端口（registered ports）**：1024–49151
+- **临时端口（ephemeral ports）**：49152–65535  
+  客户端发起连接时由内核自动分配，用完就释放
+
+</div>
+
+<div text-sm>
+
+一个 TCP 连接由 **套接字对** 唯一确定：
+
+$$
+(\text{客户端 IP} : \text{客户端端口},\; \text{服务器 IP} : \text{服务器端口})
+$$
+
+因此：
+
+- 多个客户端可以同时连到同一台服务器的同一端口（例如 80）
+- 它们通过 **不同的客户端 IP + 客户端端口** 来区分
+
+这和后面要讲的“监听描述符 vs 已连接描述符”是一致的。
+
+</div>
 </div>
 
 ---
