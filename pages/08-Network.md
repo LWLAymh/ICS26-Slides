@@ -1670,6 +1670,28 @@ Socket interface
 
 ---
 
+# TCP 建连：connect 与 accept
+
+<div class="flex justify-center">
+
+```mermaid {scale: 0.78}
+sequenceDiagram
+    participant C as 客户端
+    participant S as 服务器
+    Note over S: listen() 完成
+    Note over S: accept() 阻塞等待
+    Note over C: 调用 connect()
+    C->>S: SYN
+    S->>C: SYN + ACK
+    C->>S: ACK
+    Note over C: connect() 成功返回
+    Note over S: accept() 返回 connfd
+```
+
+</div>
+
+---
+
 # 套接字接口
 
 Socket interface
@@ -2302,7 +2324,6 @@ NAT and Firewall
 </div>
 
 ---
-
 layout: cover
 class: text-center
 coverBackgroundUrl: /08-Network/cover.jpg
@@ -2310,8 +2331,6 @@ coverBackgroundUrl: /08-Network/cover.jpg
 
 # Thank you for your listening!
 
-
-Cat$^2$Fish❤
 
 <style>
   div{
