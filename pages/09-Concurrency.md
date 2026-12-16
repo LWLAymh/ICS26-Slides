@@ -2017,6 +2017,12 @@ Recap of Semaphores
 5. 对互斥锁，每次成功的 `P` 最终都应有对应的 `V`；对计数信号量，P/V 可以由不同线程完成，净变化反映资源数量的变化
 
 ---
+
+# 使用原子操作替代锁
+
+<img src="/09-Concurrency/CAS_flip.png" alt="使用 CAS 的 redFlag 与使用锁的 blueFlag 实现对比" class="mx-auto bg-white" style="height: 400px; width: auto; padding: 10px 16px; box-sizing: border-box;" />
+
+---
 class: dreduction-slide
 ---
 
