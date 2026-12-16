@@ -340,7 +340,7 @@ Concurrent based on processes - Advantages and disadvantages
 </div>
 
 > **练习题 12.2**
-> 如果删除第 18 行，代码仍然是正确的（不会发生内存泄漏），为什么？
+> 如果删除第 29 行，代码仍然是正确的（不会发生内存泄漏），为什么？
 
 <div v-click>
 
@@ -641,6 +641,7 @@ int pthread_create(
 `pthread_join`：显式等待线程终止，回收资源
 
 <div class="text-xs">
+
 ```c
 int pthread_join(pthread_t tid, void **thread_return);
 ```
@@ -987,29 +988,6 @@ B：线程共享同一进程的虚拟地址空间，因此可以访问其他对�
 
 </div>
 
----
-
-# 同步
-
-Synchronization
-
-<style>
-  div{
-   @apply text-gray-2;
-  }
-</style>
-
----
-
-# 一些杂事
-
-misc
-
-- 注意 Proxy Lab 明晚截止，~~实在搞不定咱要不先 claude/codex 一波带走得了~~
-- 考试时间是下周一（12.29 下午），时间非常紧，大家尽量安排时间进行复习
-  - ~~每年都是考试周第一天考，但大家考完就可以解放了~~
-- 今天的课件看似只有 31 页但内容一点都不简单，可以说这节内容是第 12 章最难的地方，请大家尽量认真听课，有跟不上的地方请随时打断
-- 最后一节小班课了，大家一路走来辛苦了
 
 ---
 
@@ -1095,8 +1073,6 @@ Semaphore usage notes
 **死锁**
 
 - 简单粗暴地判断：两个线程，一个先 $P(A)$ 后 $P(B)$，另一个先 $P(B)$ 后 $P(A)$，（中间无释放，没有用其他信号量分隔），就存在死锁的可能
-- 若 $P$ 操作持有顺序和 $V$ 操作释放顺序倒序，即构成 $P(s_1) \to P(s_2) \to V(s_2) \to V(s_1)$，则一般不会死锁
-- 对于使用二元信号量来实现互斥时，**互斥锁加锁顺序原则**：给定所有互斥操作的一个全序，如果每个线程都是以一种顺序获得互斥锁并以相反的顺序释放，那么这个程序就是无死锁的。
 
 ---
 
@@ -1767,17 +1743,6 @@ void *thread(void *vargp) {
 可以给大家现场演示代码。
 -->
 
----
-
-# 作业题
-
-Homework
-
-12.18（课本 p724）用图 12-21 中的进度图，将下列的轨迹线分类为安全/不安全的。
-
-1. $H_2, L_2, U_2, H_1,L_1,S_2,U_1,S_1,T_1,T_2$
-2. $H_2,H_1,L_1,U_1,S_1,L_2,T_1,U_2,S_2,T_2$
-3. $H_1,L_1,H_2,L_2,U_2,S_2,U_1,S_1,T_1,T_2$
 
 ---
 
@@ -1899,18 +1864,10 @@ void writer() {
 </div>
 </div>
 
+
 ---
-
-# 作业题
-
-Homework
-
-12.28（课本 p724）在图 12-45（课本 p722）中将两个 $V$ 的顺序交换，对程序死锁是否有影响？通过画出四种可能情况的进度图来证明你的答案。
-
-<div v-click>
-答案：都不会（记住这个结论）
-</div>
-
+clicks: 12
+class: deadlock-homework
 ---
 
 # 作业题
@@ -1919,31 +1876,12 @@ Homework
 
 12.30（课本 p725）考虑下面这个会死锁的程序。初始时 `a = 1, b = 1, c = 1`。
 
-<div text-sm>
+<DeadlockDemo :step="$clicks - 1" />
 
-<style scoped>
-table {
-  line-height: 1.5;
-}
-th, td {
-  padding: 0.25rem 0.5rem;
-}
-</style>
-
-| 线程 1  | 线程 2  | 线程 3  |
-| ------- | ------- | ------- |
-| `P(a);` | `P(c);` | `P(c);` |
-| `P(b);` | `P(b);` | `V(c);` |
-| `V(b)`; | `V(b);` | `P(b);` |
-| `P(c);` | `V(c);` | `P(a);` |
-| `V(c)`; | `P(a);` | `V(a);` |
-| `V(a);` | `V(a);` | `V(b);` |
-
-</div>
-
-1. 列出每个线程同时占用的一对互斥锁。<span v-click text-sm> a&b,a&c; b&c; a&b </span>
-2. 如果规定加锁全序 $a<b<c$，那么哪个线程违背了互斥锁加锁顺序规则？<span v-click text-sm> 2 和 3  </span>
-3. 对于这些线程，指出一个新的保证不会发生死锁的加锁顺序。<span v-click text-sm> 线程2 交换 b/c 加锁顺序，线程 3 交换 a/b 加锁顺序 </span>
+<ol class="deadlock-questions">
+<li>列出每个线程同时占用的一对互斥锁。<span v-click="1" class="text-sm"> a&amp;b, a&amp;c; b&amp;c; a&amp;b </span></li>
+<li>对于这些线程，指出一个新的保证不会发生死锁的加锁顺序。<span v-click="12" class="text-sm"> 线程2 交换 b/c 加锁顺序，线程 3 交换 a/b 加锁顺序 </span></li>
+</ol>
 
 
 
@@ -2079,49 +2017,788 @@ Recap of Semaphores
 5. 对互斥锁，每次成功的 `P` 最终都应有对应的 `V`；对计数信号量，P/V 可以由不同线程完成，净变化反映资源数量的变化
 
 ---
-
-# 复习建议
-
-some advice
-
-- 在考前尽可能把**课本完整读一遍**（这不会花你很多时间，但是是有必要的）
-  - 对于基础知识的掌握是很重要的，不可因小失大
-  - ~~万一出题人认为 xxx 是需要掌握的知识点呢~~
-- 对于 ICS 考试，**熟练度**是必要的，请至少做三套**往年题**（23 年除外），如果有精力的话可以从 13 年的开始挨个做，但*不要只做往年题而不看课本内容，因小失大*
-  - 对于链接，一定要搞清楚静态库、重定位等逻辑
-  - 对于 VM，一定要熟练进行地址翻译以及页表相关推导，以及几种空闲块组织的数据结构和算法
-  - 对于网络，一定要记住客户端-服务器模型里面的每个函数
-  - 对于信号和并发，在理解课程内容的基础上（这一点可能已经不是很简单）尽量多做题
-  - 复习我的这节课件的时候可以打开 presenter mode 看我的~~小抄~~注释
-- **不建议除了突发疾病以外的情况缓考**，大三有大三要做的事，早点过了为好。如果有缓考的同学请记得私信我
-- 祝大家好运！
-
+class: dreduction-slide
 ---
 
-# 后记
+# D-Reduction：合并步骤的风险
 
-after this semester
+<DReductionLayout>
 
-- 很感谢大家一学期以来的包容与支持，很开心能和大家一起度过一学期的学习时光。
-- 虽然过程和阶段性结果可能是痛苦的或是负面的，但还是希望大家能真正从 ICS 这门课学到有价值的东西
-  - ICS 是后面四大礼包（操统、体系、编译、计网）的先导课
-  - 学完 ICS 后至少计算机系统对于你来说不再是一个黑盒
-  - 哪怕之后不从事系统方向的工作/科研（可能对于大多数同学包括我自己都如此），这些知识也总能在某个时刻帮到你
-- 如果有任何方面（学业、科研、~~吃喝玩乐~~）的问题（没有问题也可以）欢迎和我多多交流
-- 祝大家以后都能顺顺利利！
-- ~~欢迎明年也报名当助教，虽然当助教救不了 ICS~~
+<div class="dreduction-lead">把几条语句视为一个原子步骤，会减少交错，也可能改变“是否会死锁”。</div>
+<div class="dreduction-shared"><code>atomic_int x = 0, y = 0;</code>　两个函数并发执行，<code>P(&amp;y)</code> 等待 y &gt; 0 后将它减 1。</div>
+
+<div class="dreduction-motivation">
+
+<div class="dreduction-code ">
+<div class="dreduction-code-name">线程 1</div>
+
+```c
+void thread1(void) {
+  x = 0;
+}
+```
+
+</div>
+
+<div class="dreduction-code ">
+<div class="dreduction-code-name">线程 2</div>
+
+```c
+void thread2(void) {
+  for (;;) {
+  A: x = 1;
+  B: y = x;
+     P(&y);
+  }
+}
+```
+
+</div>
+
+<div class="dreduction-interleaving">
+<h3>一种危险交错</h3>
+<ol>
+<li>线程 2 执行 A：<code>x = 1</code></li>
+<li>线程 1 执行：<code>x = 0</code></li>
+<li>线程 2 执行 B：<code>y = 0</code></li>
+<li><code>P(&amp;y)</code> 阻塞</li>
+</ol>
+<p>线程 1 已结束，线程 2 等不到 y &gt; 0。</p>
+</div>
+</div>
+
+<div class="dreduction-compare">
+<div><h3>允许 A、B 之间发生交错</h3><p>线程 1 在 A、B 之间改写 x，令线程 2 阻塞。</p></div>
+<div><h3>设想把 A、B 强制合成一步</h3><p>每轮都会得到 y = 1，这种死锁就消失了。</p></div>
+</div>
+
+<div class="dreduction-takeaway">所以，不能随意合并代码。需要先证明这种合并保持我们关心的性质。</div>
+
+</DReductionLayout>
+
+<!--
+本页保留原稿中 Lipton EX2 的状态机例子，使用 C 语法表示线程。atomic_int 对应共享整数，P(atomic_int *s) 在模型中等待正值并原子减一，此处不是 POSIX sem_t 的接口实现。
+A、B 的分组是证明模型中的原子化，单纯给 C 代码加花括号并不会让它成为原子块。
+来源：Lipton (1975), Section 3, EX2, p719. https://doi.org/10.1145/361227.361234
+-->
 
 ---
+class: dreduction-slide
+---
 
+# D-Reduction：归约要保持什么
+
+<DReductionLayout>
+
+<div class="dreduction-lead">设原程序为 P，其中同一线程的一段连续代码为 S。把 S 作为一个原子步骤，得到 P/S。</div>
+
+<div class="dreduction-definition-grid">
+<div class="dreduction-order">
+<h3>原程序 P</h3>
+<p>S 中的步骤可以与其它线程交错。</p>
+<div class="dreduction-actions"><b>A</b><span>X</span><b>B</b><span>Y</span><b>C</b></div>
+<div class="dreduction-legend">S = A; B; C　　X、Y 来自其它线程</div>
+</div>
+<div class="dreduction-order">
+<h3>归约后的程序 P/S</h3>
+<p>S 作为一个整体执行，中间不插入其它线程。</p>
+<div class="dreduction-actions"><b class="dreduction-whole">S = A; B; C</b><span>X</span><span>Y</span></div>
+<div class="dreduction-legend">S 保留原来的执行效果，交错情况更少</div>
+</div>
+</div>
+
+<div class="dreduction-property">
+<div>如果 S 满足 D-Reduction 的条件</div>
+<strong>P 存在死锁　⇔　P/S 存在死锁</strong>
+</div>
+
+<div class="dreduction-takeaway">这样就可以逐步归约，分析更简单的程序，再把“无死锁”的结论带回原程序。</div>
+
+</DReductionLayout>
+
+<!--
+来源：Richard J. Lipton, Reduction: A Method of Proving Properties of Parallel Programs, CACM 18(12), 717–721, 1975. https://doi.org/10.1145/361227.361234
+-->
+
+---
+class: dreduction-slide
+---
+
+# D-Reduction：信号量的归约规则
+
+<DReductionLayout>
+
+<div class="dreduction-lead">本节只使用一条规则：一个 P 操作后紧跟若干个 V 操作，可以合并为原子块 S。</div>
+
+<div class="dreduction-two-codes">
+
+<div class="dreduction-code ">
+<div class="dreduction-code-name">逐条执行</div>
+
+```c
+void worker(void) {
+  P(&a);
+  V(&b);
+  V(&c);
+  V(&d);
+}
+```
+
+</div>
+
+<div class="dreduction-code group-body">
+<div class="dreduction-code-name">归约：橙色部分作为原子块 S</div>
+
+```c
+void worker(void) {
+  P(&a);
+  V(&b);
+  V(&c);
+  V(&d);
+}
+```
+
+</div>
+
+</div>
+
+<div class="dreduction-reasons">
+<div><h3>① P 可能阻塞</h3><p>进入 S 前，仍然要等到 a 可用。</p></div>
+<div><h3>② 后续 V 不会阻塞</h3><p>P 一旦成功，后面的释放操作都能执行。</p></div>
+<div><h3>③ 把释放操作提前</h3><p>V 只释放资源，可以向前合并，保持是否存在死锁。</p></div>
+</div>
+
+<div class="dreduction-takeaway">橙色分组是证明中“视为原子步骤”的记号，C 程序中的花括号本身不提供原子性。</div>
+
+</DReductionLayout>
+
+<!--
+来源：Richard J. Lipton, Reduction: A Method of Proving Properties of Parallel Programs, CACM 18(12), 717–721, 1975. https://doi.org/10.1145/361227.361234
+-->
+
+---
+class: dreduction-slide
+clicks: 4
+---
+
+# D-Reduction：三线程程序的归约
+
+<DReductionLayout @click.stop="$nav.next()">
+
+<div class="dreduction-shared"><code>sem_t a, b, c;</code>　三个信号量的初值均为 1。以下三个函数并发执行。</div>
+
+<div class="dreduction-progress">
+<span :class="{ active: $clicks === 0 }">0. 原程序</span>
+<span :class="{ active: $clicks === 1 }">1. 合并 P/V</span>
+<span :class="{ active: $clicks === 2 }">2. 消去 c</span>
+<span :class="{ active: $clicks === 3 }">3. 消去 b</span>
+<span :class="{ active: $clicks === 4 }">4. 消去 a</span>
+</div>
+
+<div v-if="$clicks === 0" class="dreduction-stage" data-stage="0">
+
+<div class="dreduction-three-codes">
+
+<div class="dreduction-code ">
+<div class="dreduction-code-name">线程 1</div>
+
+```c
+void thread1(void) {
+  for (;;) {
+    P(&a);
+    P(&b);
+    V(&a);
+    V(&b);
+  }
+}
+```
+
+</div>
+
+<div class="dreduction-code ">
+<div class="dreduction-code-name">线程 2</div>
+
+```c
+void thread2(void) {
+  for (;;) {
+    P(&b);
+    P(&c);
+    V(&b);
+    V(&c);
+  }
+}
+```
+
+</div>
+
+<div class="dreduction-code ">
+<div class="dreduction-code-name">线程 3</div>
+
+```c
+void thread3(void) {
+  for (;;) {
+    P(&a);
+    P(&c);
+    V(&a);
+    V(&c);
+  }
+}
+```
+
+</div>
+
+</div>
+
+<div class="dreduction-proof"><h3>目标：证明这三个线程不会死锁</h3><p>每个线程都反复申请、释放两个信号量。下面逐步合并代码，减少需要分析的交错。</p></div>
+
+</div>
+
+<div v-if="$clicks === 1" class="dreduction-stage" data-stage="1">
+
+<div class="dreduction-three-codes">
+
+<div class="dreduction-code group-tail">
+<div class="dreduction-code-name">线程 1</div>
+
+```c
+void thread1(void) {
+  for (;;) {
+    P(&a);
+    P(&b);
+    V(&a);
+    V(&b);
+  }
+}
+```
+
+</div>
+
+<div class="dreduction-code group-tail">
+<div class="dreduction-code-name">线程 2</div>
+
+```c
+void thread2(void) {
+  for (;;) {
+    P(&b);
+    P(&c);
+    V(&b);
+    V(&c);
+  }
+}
+```
+
+</div>
+
+<div class="dreduction-code group-tail">
+<div class="dreduction-code-name">线程 3</div>
+
+```c
+void thread3(void) {
+  for (;;) {
+    P(&a);
+    P(&c);
+    V(&a);
+    V(&c);
+  }
+}
+```
+
+</div>
+
+</div>
+
+<div class="dreduction-proof"><h3>先把 P 后面的连续 V 合并</h3><p>三个橙色代码段均符合规则。线程 2、3 对 c 的申请和释放，都已包含在原子块中。</p></div>
+
+</div>
+
+<div v-if="$clicks === 2" class="dreduction-stage" data-stage="2">
+
+<div class="dreduction-three-codes">
+
+<div class="dreduction-code group-tail">
+<div class="dreduction-code-name">线程 1</div>
+
+```c
+void thread1(void) {
+  for (;;) {
+    P(&a);
+    P(&b);
+    V(&a);
+    V(&b);
+  }
+}
+```
+
+</div>
+
+<div class="dreduction-code group-pair">
+<div class="dreduction-code-name">线程 2</div>
+
+```c
+void thread2(void) {
+  for (;;) {
+    P(&b);
+    V(&b);
+  }
+}
+```
+
+</div>
+
+<div class="dreduction-code ">
+<div class="dreduction-code-name">线程 3</div>
+
+```c
+void thread3(void) {
+  for (;;) {
+    P(&a);
+    V(&a);
+  }
+}
+```
+
+</div>
+
+</div>
+
+<div class="dreduction-proof"><h3>在这个归约程序中，c 始终为 1</h3><p>线程 2、3 的原子块都让 c 先减 1 再加 1，只留下 V(b) 或 V(a)。接着把线程 2 的 P(b)、V(b) 合成一步。</p></div>
+
+</div>
+
+<div v-if="$clicks === 3" class="dreduction-stage" data-stage="3">
+
+<div class="dreduction-three-codes">
+
+<div class="dreduction-code group-pair">
+<div class="dreduction-code-name">线程 1</div>
+
+```c
+void thread1(void) {
+  for (;;) {
+    P(&a);
+    V(&a);
+  }
+}
+```
+
+</div>
+
+<div class="dreduction-code ">
+<div class="dreduction-code-name">线程 2</div>
+
+```c
+void thread2(void) {
+  for (;;) {
+    // 无共享操作
+  }
+}
+```
+
+</div>
+
+<div class="dreduction-code group-pair">
+<div class="dreduction-code-name">线程 3</div>
+
+```c
+void thread3(void) {
+  for (;;) {
+    P(&a);
+    V(&a);
+  }
+}
+```
+
+</div>
+
+</div>
+
+<div class="dreduction-proof"><h3>再消去 b，并合并剩下的 P(a)、V(a)</h3><p>线程 1、2 关于 b 的原子块都不改变 b，所以 b 始终为 1。线程 1 只剩 P(a)、V(a)，线程 2 已无共享操作。</p></div>
+
+</div>
+
+<div v-if="$clicks === 4" class="dreduction-stage" data-stage="4">
+
+<div class="dreduction-three-codes">
+
+<div class="dreduction-code ">
+<div class="dreduction-code-name">线程 1</div>
+
+```c
+void thread1(void) {
+  for (;;) {
+    // 无共享操作
+  }
+}
+```
+
+</div>
+
+<div class="dreduction-code ">
+<div class="dreduction-code-name">线程 2</div>
+
+```c
+void thread2(void) {
+  for (;;) {
+    // 无共享操作
+  }
+}
+```
+
+</div>
+
+<div class="dreduction-code ">
+<div class="dreduction-code-name">线程 3</div>
+
+```c
+void thread3(void) {
+  for (;;) {
+    // 无共享操作
+  }
+}
+```
+
+</div>
+
+</div>
+
+<div class="dreduction-proof"><h3>最后只剩三个不会阻塞的循环</h3><p>两个关于 a 的原子块都不改变 a，a 始终为 1，可以继续消去。每一步都保持死锁性质，因此原程序无死锁。</p></div>
+
+</div>
+
+<div class="dreduction-legend">橙色连续行表示原子块 S。每次点击进入下一步归约。</div>
+
+</DReductionLayout>
+
+<!--
+按 Lipton EX3 的顺序，在归约后的程序中依次建立 c=1、b=1、a=1 的不变量。不是说原程序的这些信号量在任意中间状态都等于 1。
+P/V 使用本课程的信号量包装接口。代码省略线程启动及 sem_init，所有信号量在创建线程前初始化为 1。
+来源：Lipton (1975), Section 4, EX3, pp720–721. https://doi.org/10.1145/361227.361234
+-->
+
+---
+class: csl-slide
+---
+
+# Hoare 三元组（Hoare Triple）与推导规则
+
+<CslLayout>
+
+Hoare 三元组 $\{P\}\ C\ \{Q\}$ 表示，若执行前 $P$ 成立，且程序 $C$ 终止，则执行后 $Q$ 成立。
+
+<div class="csl-example">
+
+例如 $\quad\{x=3\}\quad \texttt{x = x * 2;}\quad \{x=6\}$
+
+</div>
+
+<div class="csl-rules">
+<div>
+
+### 顺序规则（Sequence Rule）
+
+$$
+\dfrac{\{P\}\ C_1\ \{R\}\qquad \{R\}\ C_2\ \{Q\}}
+      {\{P\}\ C_1\,;\,C_2\ \{Q\}}
+$$
+
+第一段的后置条件 $R$，正好接上第二段的前置条件。
+
+</div>
+<div>
+
+### 条件规则（If Rule）
+
+$$
+\dfrac{\{P \land b\}\ C_1\ \{Q\}\quad \{P \land \neg b\}\ C_2\ \{Q\}}
+      {\{P\}\ \texttt{if}\ (b)\ C_1\ \texttt{else}\ C_2\ \{Q\}}
+$$
+
+按条件 $b$ 分两种情况，分别证明执行后 $Q$ 成立。
+
+</div>
+<div>
+
+### 循环规则（While Rule）
+
+$$
+\dfrac{\{I \land b\}\ C\ \{I\}}
+      {\{I\}\ \texttt{while}\ (b)\ C\ \{I \land \neg b\}}
+$$
+
+每轮都保持不变量 $I$。退出循环时，还知道 $b$ 为假。
+
+</div>
+<div>
+
+### 合取规则（Conjunction Rule）
+
+$$
+\dfrac{\{P_1\}\ C\ \{Q_1\}\qquad \{P_2\}\ C\ \{Q_2\}}
+      {\{P_1 \land P_2\}\ C\ \{Q_1 \land Q_2\}}
+$$
+
+对同一段程序 $C$，可以把两份证明的条件分别合取。
+
+</div>
+</div>
+
+<div class="csl-note">横线上方是前提，下方是结论。部分并发分离逻辑系统会限制或舍弃合取规则。</div>
+
+</CslLayout>
+
+<!--
+这里讲 Hoare 的部分正确性。While Rule 只说明循环一旦退出就满足后置条件，不证明循环一定终止。
+可以在例子后面再接 x++，用 x = 6 作中间断言，推导最终得到 x = 7。
+Hoare 逻辑推导规则 https://hongjin-liang.github.io/teaching/semantics2022/07_Hoare.pdf
+关于 CSL 合取规则与资源不变量的精确性 https://www.microsoft.com/en-us/research/publication/precision-and-the-conjunction-rule-in-concurrent-separation-logic/
+-->
+
+---
+class: csl-slide
+---
+
+# 分离逻辑：给 `*x` 赋值会改变 `*y` 吗？
+
+<CslLayout>
+
+<div class="csl-columns">
+<div>
+
+### 已知 `*x` 和 `*y` 的初值都是 3
+
+```c
+*x = 5;
+int result = *y;
+```
+
+若 $x=y$，两者指向同一个位置，读到 5。
+
+若 $x\ne y$，两者指向不同位置，读到 3。
+
+</div>
+<div>
+
+### 分离合取（Separating Conjunction）
+
+$$
+(x \mapsto 3) \ast (y \mapsto 3)
+$$
+
+$x \mapsto 3$ 表示拥有 $x$ 指向的内存单元，其中存着 3。
+
+$\ast$ 要求左右两部分内存互不重叠，因此 $x\ne y$。
+
+</div>
+</div>
+
+<div class="csl-proof">
+
+### 框架规则（Frame Rule）
+
+$$
+\dfrac{\{P\}\ C\ \{Q\}\qquad \mathrm{Mod}(C)\cap\mathrm{FV}(R)=\varnothing}
+      {\{P\ast R\}\ C\ \{Q\ast R\}}
+$$
+
+先单独证明写入操作。若 $C$ 修改的变量和 $R$ 中的自由变量没有交集，就能在前后都加上 $R$。
+
+</div>
+
+<div class="csl-example">
+
+对第一行取 $R = (y \mapsto 3)$，得到 $\quad\{x\mapsto 3 \ast y\mapsto 3\}\quad\texttt{*x = 5;}\quad\{x\mapsto 5 \ast y\mapsto 3\}$。
+
+</div>
+
+<div class="csl-note">John Reynolds、Peter O'Hearn、Samin Ishtiaq 等人发展了分离逻辑（Separation Logic）。</div>
+
+</CslLayout>
+
+<!--
+Reynolds、O’Hearn、Ishtiaq 等人发展了分离逻辑。这里采用完整所有权的 points-to 断言，x 和 y 都是指向 int 的有效指针。
+Mod(C) 是程序可能修改的变量，FV(R) 是断言中自由出现的变量。例子中写的是 x 指向的内存，指针变量 y 本身没有改变。
+Brookes 与 O’Hearn, Concurrent Separation Logic https://read.seas.harvard.edu/~kohler/class/cs260r-s17/brookes16concurrent.pdf
+-->
+
+---
+class: csl-slide
+---
+
+# 并发分离逻辑：两个线程能同时写吗？
+
+<CslLayout>
+
+并发分离逻辑（Concurrent Separation Logic，CSL）让我们可以分别推理，再合并两个线程的结论。
+
+<div class="csl-columns">
+<div>
+
+### 线程 1 独占 x 指向的单元
+
+```c
+*x = 5;
+```
+
+$$
+\{x\mapsto 3\}\quad \texttt{*x = 5;}\quad \{x\mapsto 5\}
+$$
+
+</div>
+<div>
+
+### 线程 2 独占 y 指向的单元
+
+```c
+*y = 6;
+```
+
+$$
+\{y\mapsto 3\}\quad \texttt{*y = 6;}\quad \{y\mapsto 6\}
+$$
+
+</div>
+</div>
+
+<div class="csl-proof">
+
+### 并行规则（Parallel Rule）
+
+$$
+\dfrac{\{P_1\}\ C_1\ \{Q_1\}\qquad\{P_2\}\ C_2\ \{Q_2\}}
+      {\{P_1\ast P_2\}\ C_1 \parallel C_2\ \{Q_1\ast Q_2\}}
+$$
+
+每个线程都不能修改对方代码或断言用到的普通变量。这里两个线程都不改动指针变量 $x$ 和 $y$。
+
+</div>
+
+<div class="csl-example">
+
+开始时把 $x\mapsto 3\ast y\mapsto 3$ 分给两个线程，各得一个单元。两者结束后得到 $x\mapsto 5\ast y\mapsto 6$。
+
+</div>
+
+<div class="csl-note">Peter O'Hearn 和 Stephen Brookes 因 CSL 获得 2016 年哥德尔奖。后续工作包括 Iris 框架。</div>
+
+</CslLayout>
+
+<!--
+原稿中的 2016 年哥德尔奖颁奖词节选：
+For the last thirty years experts have regarded pointer manipulation as an unsolved challenge for program verification and shared-memory concurrency as an even greater challenge.
+后续工作包括 Iris 等并发分离逻辑框架。
+这里展示无共享写入的并行规则。各线程不能修改对方程序或断言中用到的普通变量。对堆的写权限则通过分离合取划分。
+获奖信息 https://eatcs.org/index.php/component/content/article/1-news/2280-2016-godel-prize
+并行规则 https://read.seas.harvard.edu/~kohler/class/cs260r-s17/brookes16concurrent.pdf
+-->
+
+---
+class: csl-slide
+---
+
+# 并发分离逻辑：用锁转移所有权
+
+<CslLayout>
+
+$(x \mapsto 3) \ast (x \mapsto 3) \Rightarrow \bot$。同一份独占写权限不能分给两个线程。怎样共享 $a$？
+
+<div class="csl-columns">
+<div>
+
+### 线程 1
+
+```c
+P(&mutex);
+a = a + 1;
+V(&mutex);
+```
+
+</div>
+<div>
+
+### 线程 2
+
+```c
+P(&mutex);
+a = a + 1;
+V(&mutex);
+```
+
+</div>
+</div>
+
+<div class="csl-proof">
+
+### 互斥锁 mutex 的不变量（Lock Invariant）
+
+令 $I \equiv \exists n.\ (\texttt{\&a}\mapsto n)$，表示拥有变量 $a$ 的存储单元，里面的值可以变化。
+
+<div class="csl-lock">
+
+$\{\mathrm{emp}\}\ \texttt{P(\&mutex);}\ \{I\}$
+
+线程原本没有这份资源（$\mathrm{emp}$），加锁成功后获得它。
+
+$\{I\}\ \texttt{a = a + 1;}\ \{I\}$
+
+把 $n$ 改成 $n+1$，仍然满足 $I$。
+
+$\{I\}\ \texttt{V(\&mutex);}\ \{\mathrm{emp}\}$
+
+释放锁时，线程将这份权限交还给锁。
+
+</div>
+</div>
+
+<div class="csl-example">
+
+所有线程都用同一把锁保护 $a$。同一时刻至多一个线程能读写 $a$，因此不会发生数据竞争。
+
+</div>
+
+</CslLayout>
+
+<!--
+mutex 是初值为 1 的二元信号量，P 和 V 按互斥锁的纪律配对使用。假设锁已初始化且关联不变量 I，省略不变的锁环境。emp 表示线程在这部分证明中没有私有堆资源。⊥ 表示假。
+不变量在释放锁时必须重新成立。这里共享变量 a 的初值为 0，两个线程各执行一次，两者都结束后 a 为 2。
+资源不变量与所有权转移 https://read.seas.harvard.edu/~kohler/class/cs260r-s17/brookes16concurrent.pdf
+-->
+
+---
+class: csl-reading
+---
+
+# 其它参考文献
+
+| 阅读主题 | 论文题目 |
+| --- | --- |
+| O&#39;Hearn 的 CSL 原始论文 | Resources, Concurrency, and Local Reasoning |
+| Brookes 的 CSL 语义与可靠性 | Variables as Resource for Shared-Memory Programs: Semantics and Soundness |
+| fork/join 与锁的生命周期 | Local Reasoning for Storable Locks and Threads |
+| Iris 语义基础（Step Indexing） | An Indexed Model of Recursive Types for Foundational Proof-Carrying Code |
+| Iris 原始论文 | Iris: Monoids and Invariants as an Orthogonal Basis for Concurrent Reasoning |
+| Iris 2.0 | Higher-Order Ghost State |
+| Iris 与状态迁移系统（STS） | Logical Relations for Fine-Grained Concurrency |
+| Iris 中的上下文精化 | ReLoC: A Mechanised Relational Logic for Fine-Grained Concurrency |
+| Folly 队列的上下文精化证明 | Mechanized Verification of a Fine-Grained Concurrent Queue from Meta’s Folly Library |
+| 分离逻辑中的预言变量 | The Future is Ours: Prophecy Variables in Separation Logic |
+
+<style>
+.csl-reading h1 { margin-bottom: 14px; }
+.csl-reading table { width: 100%; table-layout: fixed; }
+.csl-reading th, .csl-reading td { padding: 7px 8px; font-size: 15px; line-height: 1.3; vertical-align: middle; }
+.csl-reading th:first-child { width: 28%; }
+.csl-reading th { color: #b45309; font-size: 17px; }
+.csl-reading td:nth-child(2) { font-family: "Times New Roman", Georgia, serif; font-size: 16px; }
+html.dark .csl-reading th { color: #fbbf24; }
+</style>
+
+---
 layout: cover
 class: text-center
 coverBackgroundUrl: /09-Concurrency/cover.jpg
 ---
 
 # Thank you for your listening!
-
-
-Cat$^2$Fish❤
 
 <style>
   div{
