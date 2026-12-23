@@ -64,6 +64,7 @@ The last comment block of each slide will be treated as slide notes. It will be 
 7. [虚拟内存](https://lwlaymh.github.io/ICS26-Slides/07)
 8. [网络](https://lwlaymh.github.io/ICS26-Slides/08)
 9. [并发与同步](https://lwlaymh.github.io/ICS26-Slides/09)
+10. [期末复习](https://lwlaymh.github.io/ICS26-Slides/10)
 
 </div>
 
